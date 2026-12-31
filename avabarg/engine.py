@@ -81,10 +81,12 @@ class Narrator:
         for beams in (3, 5):
             out = self.g2p.generate(input_ids=ids, attention_mask=torch.ones_like(ids),
                                     num_beams=beams, max_new_tokens=215, early_stopping=True)
-            raw = bytes(t-3 for t in out[0].tolist() if 3 <= t < 259).decode()
+            raw = bytes(t-3 for t in out[0].tolist() if 3 <= t < 259).decode(errors="replace")
             phones = self.front.call("convert", raw)
-            if len(phones) == len(words) and all(phones):
+            if len(phones) == len(words) and all(phones) and "\ufffd" not in raw:
                 return self.front.call("restore", words, phones, lexicon)
+        if len(words) == 1 and words[0] in lexicon:
+            return [lexicon[words[0]]]
         if len(words) < 2:
             raise ValueError("Please provide a phonetic spelling for " + words[0])
         mid = len(words)//2

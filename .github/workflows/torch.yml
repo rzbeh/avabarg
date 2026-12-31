@@ -7,8 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: |
@@ -22,7 +22,7 @@ jobs:
           python -m avabarg --consent --reference reference.wav --file docs/passage.txt
           cat narration.json
           python -c "import soundfile as sf, numpy as np; x,s=sf.read('narration.wav'); assert s==24000 and 25<len(x)/s<140 and 0.003<np.std(x)<0.7"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: pytorch-smoke
           path: |
