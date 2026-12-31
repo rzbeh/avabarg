@@ -85,6 +85,16 @@ Execution can repeat after lease expiry. Only the current owner can commit a res
 
 The second recognition can repeat the first recognizer's errors. Optimizing for that recognizer can also favor a flatter or faster reading. The report gives a reviewer exact differences to listen for. A speaker-similarity evaluation would need an independent speaker encoder and human comparisons on authorized, held-out speakers.
 
+## Single-instance cloud demo
+
+[The Streamlit entry point](../cloud/app.py) reuses the cassette interface, audio conversion and Python inference pipeline. The browser sends the confirmed recording through Streamlit’s component channel. A single worker thread keeps the models warm across sessions. Each tab holds its own job handle. The instance admits up to three jobs including the running one and accepts at most six new submissions per session per minute. Queue state is volatile. Restarting the instance interrupts unfinished requests.
+
+This deployment runs without a separate Redis service. It uses the deadlines and cancellation checks in [the cloud worker](../cloud/engine.py). The tab requests removal after receiving the result. The job object clears its result at the ten-minute deadline if the tab disappears. The hosting platform controls transport and session state. Use only recordings authorized for processing by the cloud host.
+
+The [Linux browser check](https://github.com/rzbeh/avabarg/actions/runs/52989158036) launched Streamlit with the cloud requirements, uploaded the public reference, obtained the seven-word transcript, played the synthetic reading and downloaded 2.263 seconds of mono WAV. The server process reached 2,053,620 KiB peak resident memory (1.96 GiB). This measures one short request on a GitHub runner. Actual host memory availability, cold starts and longer recordings may differ. The [workflow](../.github/workflows/community.yml) fails if the server process exceeds 2,500 MiB in that test.
+
+Use Linux x86-64 and Python 3.12 with [the cloud requirements](../cloud/requirements.txt). A cold worker downloads the checkpoints once when the first recording is submitted. The browser receives no model files. A suspended cloud instance may need to load the models again.
+
 ## Capacity and operations
 
 ```sh

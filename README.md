@@ -30,6 +30,8 @@ The reference asks «خوب حالا فهیمه و آزاده کجا رفتن؟�
 
 ## Run it
 
+**Streamlit Community Cloud** — [Open the deployment form](https://share.streamlit.io/deploy?repository=rzbeh%2Favabarg&branch=voice-studio&mainModule=cloud%2Fapp.py) with GitHub access to this repository. Select Python **3.12** for the pinned CPU wheel, use the `voice-studio` branch and `cloud/app.py`, and choose public visibility. The resulting `streamlit.app` URL is the one to share with reviewers. Only the deployer needs the form. [Cloud design and test results](architecture/DESIGN.md#single-instance-cloud-demo)
+
 **Full interface with Docker** — Install Docker with Compose and run the following commands. You can also [download the branch ZIP](https://github.com/rzbeh/avabarg/archive/refs/heads/voice-studio.zip), extract it and run just the last command in the extracted folder.
 
 ```sh
