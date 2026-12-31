@@ -2,13 +2,15 @@
 
 **One Persian recording in. A transcript and a new reading in the speaker’s voice out.**
 
-[Open in Colab](https://colab.research.google.com/github/rzbeh/avabarg/blob/voice-studio/VoiceStudio.ipynb) · [System design](architecture/DESIGN.md) · [CI runs](https://github.com/rzbeh/avabarg/actions/workflows/studio.yml?query=branch%3Avoice-studio) · [Original custom-text demo](https://rzbeh.github.io/avabarg/)
+[Run the studio](#run-it) · [System design](architecture/DESIGN.md) · [CI runs](https://github.com/rzbeh/avabarg/actions/workflows/studio.yml?query=branch%3Avoice-studio) · [Original custom-text demo](https://rzbeh.github.io/avabarg/)
 
 <div dir="rtl">
 
 برای آزمایش آوابرگ فقط یک فایل گفتار فارسی لازم است. صدای خودتان یا گوینده‌ای را که برای شبیه‌سازی صدا اجازه داده ضبط کنید. آوابرگ گفتار را به متن تبدیل می‌کند و از روی همان متن، صدایی تازه می‌سازد. روی A ضبط اصلی و روی B بازخوانی مصنوعی را بشنوید.
 
 برای شنیدن **متنی تازه با همان صدا** گزینهٔ داستان یک‌دقیقه‌ای را بزنید. برای آزمایش با متن دلخواه تیم هوشا، [نسخهٔ متنی](https://rzbeh.github.io/avabarg/) هم در دسترس است. نمونه برای ارزیابی غیرتجاری است.
+
+[شنیدن صدای مرجع](https://raw.githubusercontent.com/rzbeh/avabarg/voice-studio/architecture/reference.mp3) · [شنیدن داستان ۵۸ ثانیه‌ای](https://raw.githubusercontent.com/rzbeh/avabarg/voice-studio/architecture/story.mp3) · [دفترچهٔ اجرای مدل](VoiceStudio.ipynb)
 
 </div>
 
@@ -28,9 +30,7 @@ The reference asks «خوب حالا فهیمه و آزاده کجا رفتن؟�
 
 ## Run it
 
-**In a notebook** — Open [VoiceStudio.ipynb in Google Colab](https://colab.research.google.com/github/rzbeh/avabarg/blob/voice-studio/VoiceStudio.ipynb). Run the first two cells on a CPU runtime and choose one authorized recording. The optional third cell uses it for the story. Colab runs the same inference pipeline directly, without the web server or Redis. Google processes files uploaded to that runtime. Access and runtime availability depend on your Google account.
-
-**With the full interface** — Install Docker with Compose and run the following commands.
+**Full interface with Docker** — Install Docker with Compose and run the following commands. You can also [download the branch ZIP](https://github.com/rzbeh/avabarg/archive/refs/heads/voice-studio.zip), extract it and run just the last command in the extracted folder.
 
 ```sh
 git clone --branch voice-studio --single-branch https://github.com/rzbeh/avabarg.git
@@ -39,6 +39,8 @@ docker compose up --build
 ```
 
 Open [localhost:8784](http://127.0.0.1:8784/). On first start, allow time for the containers and weights to download. [Readiness](http://127.0.0.1:8784/health/ready) returns 200 after the worker loads. Record or upload 2–75 seconds of one speaker, preview the clip, and press **بازخوانی** to confirm permission and start. Download the WAV or inspect the JSON report under **گزارش بازخوانی**.
+
+**Notebook** — [View the notebook on GitHub](VoiceStudio.ipynb) or [open it in Colab](https://colab.research.google.com/github/rzbeh/avabarg/blob/voice-studio/VoiceStudio.ipynb). Run the first two cells on a CPU runtime and choose one authorized recording. The optional third cell uses it for the story. Colab runs the same inference pipeline directly, without the web server or Redis. Google processes uploads there. If Colab is unavailable, use Docker or the local Python runner.
 
 **From Python** — After installing the [Python dependencies](architecture/DESIGN.md#reproducing-the-checks), use a WAV, FLAC or MP3 file. The runner writes a WAV and adjacent JSON file. Choose fresh output filenames.
 
