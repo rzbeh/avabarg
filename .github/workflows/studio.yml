@@ -6,6 +6,7 @@ on:
       - 'avabarg/**'
       - 'studio/**'
       - 'tests/**'
+      - 'tools/**'
       - 'docs/**'
       - 'requirements*.txt'
       - 'Dockerfile'
@@ -34,15 +35,26 @@ jobs:
         run: |
           docker compose up -d --wait queue
           docker compose run --rm --no-deps -v "$PWD/tests:/app/tests:ro" \
+            -v "$PWD/studio:/app/studio:ro" -v "$PWD/docs:/app/docs:ro" \
+            -v "$PWD/tools:/app/tools:ro" \
             -v "$PWD/requirements-test.txt:/app/requirements-test.txt:ro" \
             -e TEST_REDIS_URL=redis://queue:6379/0 worker sh -ec '
               python -m pip install --user -r requirements-test.txt
               python -m unittest discover -s tests -v
-              python -m unittest discover -s tests/studio -v'
+              python -m unittest discover -s tests/studio -v
+              python -m tools.queue_probe'
       - name: Synthesize through the real API, replay the request and verify deletion
         run: |
           docker compose up -d
           PYTHONPATH=. python3 tests/smoke_service.py
+      - name: Verify the single-recording runner used by the notebook
+        run: |
+          docker compose stop worker
+          docker compose run --rm --no-deps -v "$PWD/tools:/app/tools:ro" \
+            -v "$PWD/docs:/app/docs:ro" worker sh -ec '
+              python -c "from avabarg.studio.audio import pack; from pathlib import Path; Path(\"/tmp/input.wav\").write_bytes(pack(Path(\"docs/prompt.pcm\").read_bytes()))"
+              python -m tools.revoice /tmp/input.wav --consent --out /tmp/out.wav
+              test -s /tmp/out.json && test -s /tmp/out.wav'
       - if: failure()
         run: docker compose logs --tail 60
       - if: always()
