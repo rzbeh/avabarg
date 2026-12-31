@@ -1,0 +1,50 @@
+{
+  "decode_state_init.npz": [
+    16843958,
+    "62eb32c8d1a83010e23cff40827d1fafd49c6a97ba21ccdcc9b8fa228f6afe26"
+  ],
+  "flow_lm_step.onnx": [
+    850237,
+    "9c106f0c7668e1530ba67d85d102575f1072a430700834dd89822e87a8b2ae99"
+  ],
+  "flow_lm_step.onnx.data": [
+    341311488,
+    "9e96f2765b2d382c2d026efa5e7945784e2e48c1c64d2c93b93027c810e9b43f"
+  ],
+  "g2p_decoder.onnx": [
+    436473,
+    "fa80894dbe8fbc353356af8c589bb0a12181a56404540eadbcd2a462917a0e69"
+  ],
+  "g2p_decoder.onnx.data": [
+    20462336,
+    "d0162d6d54eddc1b7f879d97797e131507e5f53568a74bbc38be9f51ab6f95d7"
+  ],
+  "g2p_encoder.onnx": [
+    13429334,
+    "00881d15876c54c8e49e2ed95579468dfc2387fd43060a93de7209087edbe2bd"
+  ],
+  "mimi_decoder_step_kv.onnx": [
+    637846,
+    "1058f97ddc1eaf97a410d38160ab4d20519ccec916c262f1c3cac63ba355bbac"
+  ],
+  "mimi_decoder_step_kv.onnx.data": [
+    41222144,
+    "b85e3aef8fbe9d8981900a6148f5aaf12a38efa3a71aa5b93ffc06098cc938f5"
+  ],
+  "mimi_encoder.onnx": [
+    401224,
+    "5cf6de01264713069cccf2c3184ab2eda9f331cf466d9717a09246650d2beb72"
+  ],
+  "mimi_encoder.onnx.data": [
+    39059456,
+    "5b9cb71ad22714f4e89638d99e463f5db982d9b99840c466233463967ed9d90c"
+  ],
+  "tokenizer_ph.model": [
+    301825,
+    "603a537ad7d369aa7077b6c0fd20aaad86658448e59c4d1b0050e4c01a22fbed"
+  ],
+  "weights.npz": [
+    16524808,
+    "cc365f19311301e5cb54537a4c8efd815ac4dc7783d7f96475a73c3e665fa329"
+  ]
+}

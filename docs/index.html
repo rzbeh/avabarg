@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f7f1">
+<meta name="description" content="با یک نمونه‌صدای کوتاه، متن فارسی را در مرورگر خودتان به گفتار تبدیل کنید.">
+<title>آوابرگ | شبیه‌سازی صدای فارسی</title>
+<link rel="icon" href="leaf.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="./"><img src="leaf.svg" width="40" height="40" alt="">آوابرگ</a>
+  <nav><button id="help"><i data-icon="help"></i> راهنمای استفاده</button>
+  <a href="https://github.com/rzbeh/avabarg" target="_blank" rel="noopener"><i data-icon="code"></i> کد پروژه</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="tag"><span></span> شبیه‌سازی صدای فارسی</p>
+      <h1>متن شما، <em>با صدای شما</em></h1>
+      <p>چند ثانیه از صدایتان را ضبط کنید و متن دلخواهتان را با همان صدا بشنوید.</p>
+    </div>
+    <div class="audition">
+      <canvas id="art" aria-hidden="true"></canvas>
+      <button id="listen"><i data-icon="play"></i><span>شنیدن نمونهٔ خروجی</span><time dir="ltr" id="clock"></time></button>
+      <audio id="example" preload="metadata" src="example.mp3"></audio>
+    </div>
+  </section>
+  <form id="studio">
+    <div class="panels">
+      <section class="panel voice">
+        <h2><span>۱</span> صدای مرجع</h2>
+        <div class="source" id="drop">
+          <div id="empty">
+            <div class="mic"><i data-icon="mic"></i></div>
+            <strong>۳ تا ۵ ثانیه، در محیطی آرام</strong>
+            <p>یک فایل صوتی را اینجا رها کنید یا ضبط کنید.</p>
+            <div class="choices">
+              <button type="button" id="record"><i data-icon="mic"></i> ضبط صدا</button>
+              <button type="button" id="browse"><i data-icon="upload"></i> انتخاب فایل</button>
+            </div>
+          </div>
+          <div id="recording" hidden><div class="mic hot"><i data-icon="mic"></i></div>
+            <strong id="elapsed">در حال ضبط</strong><p>با لحن طبیعی صحبت کنید.</p>
+            <button type="button" id="stop"><i data-icon="stop"></i> پایان ضبط</button>
+          </div>
+          <div id="ready" hidden>
+            <strong id="filename" dir="auto"></strong><canvas id="wave"></canvas>
+            <div class="choices"><button type="button" id="checkVoice"><i data-icon="play"></i> پخش نمونه</button>
+              <button type="button" id="remove"><i data-icon="trash"></i> حذف</button></div>
+          </div>
+          <input id="file" hidden type="file" accept="audio/*,.m4a,.wav,.mp3">
+          <audio id="reference"></audio>
+        </div>
+        <div class="subrow"><button id="demo" class="tertiary" type="button"><i data-icon="sound"></i> استفاده از صدای نمونه</button><bdi>WAV · MP3 · M4A</bdi></div>
+      </section>
+      <section class="panel writing">
+        <div class="row"><h2><span>۲</span> متن فارسی</h2>
+          <button id="long" type="button" class="tertiary"><i data-icon="doc"></i> متن یک‌دقیقه‌ای</button></div>
+        <div class="editor">
+          <textarea aria-label="متن فارسی" maxlength="1450" placeholder="متن دلخواه خود را اینجا بنویسید…" id="text" spellcheck="false">سلام، امروز به آکادمی هوشا خوش آمدید. کارگاه ما روز ۱۴۰۵/۰۲/۱۷، ساعت ۹:۳۰ در تهران آغاز می‌شود.</textarea>
+          <div class="row"><span id="estimate"></span>
+          <button type="button" id="clear" aria-label="پاک کردن متن" title="پاک کردن متن"><i data-icon="trash"></i></button></div>
+        </div>
+        <div class="subrow">
+          <button id="preview" class="tertiary" type="button"><i data-icon="eye"></i> پیش‌نمایش خوانش</button>
+          <button id="custom" class="tertiary" type="button"><i data-icon="tune"></i> تلفظ نام‌ها</button>
+        </div>
+      </section>
+    </div>
+    <section class="action">
+      <div>
+        <label for="consent"><input type="checkbox" id="consent">صدا متعلق به من است یا برای استفاده از آن اجازه دارم.</label>
+        <p><i data-icon="shield"></i> پردازش روی همین دستگاه انجام می‌شود. صدا و متن شما ارسال نمی‌شوند.</p>
+      </div>
+      <div class="generate">
+        <button type="submit" class="primary" id="run"><i data-icon="sound"></i> ساخت صدا</button>
+        <button type="button" id="cancel" hidden>توقف پردازش</button>
+        <small>دریافت اولیهٔ مدل حدود ۴۹۱ مگابایت است.</small>
+      </div>
+    </section>
+    <div id="error" role="alert" hidden></div>
+    <section id="status" hidden aria-live="polite"><p></p><progress max="100"></progress></section>
+  </form>
+  <section id="result" hidden class="panel">
+    <div class="row"><h2><i data-icon="sound"></i> صدای ساخته‌شده</h2><a id="download" class="tertiary" download="avabarg-synthetic.wav"><i data-icon="download"></i> دریافت WAV</a></div>
+    <audio controls id="output"></audio><p id="review"></p>
+  </section>
+</main>
+<footer class="wrap">
+  <span>نسخهٔ آزمایشی برای ارزیابی غیرتجاری</span>
+  <a href="https://colab.research.google.com/github/rzbeh/avabarg/blob/main/Avabarg.ipynb" target="_blank" rel="noopener">اجرا با پایتون در کولب <i data-icon="link"></i></a>
+  <a href="https://huggingface.co/mehdi-hf/pocket-tts-farsi-v2" dir="ltr" target="_blank" rel="noopener">Pocket-TTS Farsi v2 · CC BY-NC 4.0</a>
+</footer>
+<dialog id="modal">
+  <div class="row"><h2 id="heading"></h2><button type="button" aria-label="بستن" id="close"><i data-icon="close"></i></button></div>
+  <div id="tips">
+    <p>یک گوینده، بدون موسیقی و نویز، با لحن عادی صحبت کند. از فایل‌های بلند تا پنج ثانیهٔ اول پس از سکوت ابتدایی استفاده می‌شود.</p>
+    <p>پیش‌نمایش خوانش را بررسی کنید. تاریخ شمسی را به شکل ۱۴۰۵/۰۲/۱۷ و زمان را به شکل ۹:۳۰ بنویسید. واژه‌های انگلیسی را با حروف فارسی وارد کنید.</p>
+    <p>در اولین اجرا مرورگر فایل‌های مدل را از هاگینگ‌فیس می‌گیرد. روی رایانه با نسخهٔ جدید کروم یا اج امتحان کنید. ساخت یک دقیقه صدا ممکن است چند دقیقه طول بکشد. صفحه را باز نگه دارید.</p>
+    <p>صدا ساختگی است و ممکن است تلفظ یا لحن دقیق نباشد. فقط با اجازهٔ گوینده از نمونه‌صدا استفاده کنید و ساختگی بودن خروجی را اعلام کنید.</p>
+    <p>صدای نمونه از <a href="https://huggingface.co/mehdi-hf/pocket-tts-farsi-v2#one-sentence-female-voice">نمونه‌های ارزیابی مدل</a> است. <a href="https://huggingface.co/Nimaone/pocket-tts-farsi-v2-onnx">نسخهٔ ONNX</a> برای استفادهٔ غیرتجاری در دسترس است.</p>
+  </div>
+  <div id="reading" hidden></div>
+  <div id="pronunciation" hidden>
+    <p>هر نام را با تلفظ آن در یک سطر وارد کنید. برای مثال <bdi dir="ltr">هوشا=huSA</bdi> یا <bdi dir="ltr">شیراز=SirAz</bdi></p>
+    <textarea id="names" aria-label="تلفظ نام‌ها" dir="ltr" placeholder="هوشا=huSA" maxlength="1000" spellcheck="false"></textarea>
+    <p>در آوانویسی، <bdi>A</bdi> صدای «آ»، <bdi>S</bdi> صدای «ش»، <bdi>C</bdi> صدای «چ» و <bdi>x</bdi> صدای «خ» است.</p>
+    <p id="pronError" role="alert"></p>
+    <button class="primary" id="save">ذخیرهٔ تلفظ‌ها</button>
+  </div>
+</dialog>
+</body>
+</html>
