@@ -1,0 +1,27 @@
+{
+  "state": "done",
+  "progress": 100,
+  "mode": "echo",
+  "transcript": "خوب حالا فهیمه و آزاده کجا رفتن؟",
+  "target": "خوب حالا فهیمه و آزاده کجا رفتن؟",
+  "readback": "خوب حالا فهیمه و آزاده کجا رفتن",
+  "comparison": {
+    "words": 7,
+    "edits": 0,
+    "changes": []
+  },
+  "reference": {
+    "start_s": 0.0,
+    "duration_s": 4.94,
+    "clipped_fraction": 0.0,
+    "active_fraction": 0.437
+  },
+  "source_s": 4.94,
+  "output_s": 2.263,
+  "segments": 1,
+  "review": 0,
+  "draws": 2,
+  "seed": 43,
+  "asr_s": 1.291,
+  "processing_s": 24.966
+}

@@ -12,3 +12,8 @@ node_modules/
 dist/
 .pytest_cache/
 !docs/example.mp3
+!architecture/reference.mp3
+!architecture/echo.mp3
+!architecture/long.mp3
+!architecture/story.mp3
+synthetic.json
