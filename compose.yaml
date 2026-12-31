@@ -1,0 +1,49 @@
+name: avabarg-studio
+x-common: &common
+  REDIS_URL: redis://queue:6379/0
+  QUEUE_CAPACITY: ${QUEUE_CAPACITY:-8}
+  SUBMITS_PER_MINUTE: ${SUBMITS_PER_MINUTE:-6}
+services:
+  queue:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    tmpfs: ["/data"]
+    networks: [private]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  api:
+    build:
+      context: .
+      target: api
+    environment: *common
+    depends_on:
+      queue:
+        condition: service_healthy
+    ports: ["127.0.0.1:${STUDIO_PORT:-8784}:8784"]
+    networks: [private, default]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8784/health/live', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      <<: *common
+      CPU_THREADS: ${CPU_THREADS:-2}
+    depends_on:
+      queue:
+        condition: service_healthy
+    networks: [private, default]
+    volumes: ["models:/home/studio/models"]
+    restart: on-failure:3
+networks:
+  private:
+    internal: true
+volumes:
+  models: {}

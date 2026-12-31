@@ -1,5 +1,6 @@
 """CPU PyTorch inference. All model files are pinned. No remote Python is executed at load time."""
 import math
+import os
 import tempfile
 from pathlib import Path
 
@@ -21,6 +22,14 @@ SPEECH = "mehdi-hf/pocket-tts-farsi-v2"
 REV = "134cad15209415c2973f713a5c4c400b95f9bb02"
 PHONETICS = "mehdi-hf/Homo-GE2PE-Persian-HF"
 PH_REV = "333a361068c01cf649877574d8b8b809a7834251"
+
+
+def checkpoint(folder, repo, revision, files):
+    """Offline bundles mirror the pinned model repositories."""
+    local = os.environ.get("AVABARG_MODELS")
+    if local:
+        return (Path(local) / folder).resolve(strict=True)
+    return Path(snapshot_download(repo, revision=revision, allow_patterns=files))
 
 
 def reference(path):
@@ -79,8 +88,8 @@ class Narrator:
     def __init__(self, threads=4):
         torch.set_num_threads(threads)
         self.front = Frontend()
-        root = Path(snapshot_download(SPEECH, revision=REV, allow_patterns=[
-            "model.yaml", "model.safetensors", "tokenizer_ph.model"]))
+        root = checkpoint("torch", SPEECH, REV, [
+            "model.yaml", "model.safetensors", "tokenizer_ph.model"])
         cfg = yaml.safe_load((root / "model.yaml").read_text(encoding="utf-8"))
         cfg["weights_path"] = (root / "model.safetensors").as_posix()
         vocab = (root / "tokenizer_ph.model").as_posix()
@@ -90,7 +99,7 @@ class Narrator:
             path = Path(temp) / "model.yaml"
             path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
             self.tts = TTSModel.load_model(config=path).eval()
-        g2p_dir = snapshot_download(PHONETICS, revision=PH_REV, allow_patterns=["*.json", "*.safetensors"])
+        g2p_dir = checkpoint("g2p", PHONETICS, PH_REV, ["*.json", "*.safetensors"])
         # Keep tied encoder/decoder embeddings. Transformers 5 preserves the
         # distinct LM head stored in this particular checkpoint.
         self.g2p = T5ForConditionalGeneration.from_pretrained(g2p_dir).eval()
@@ -127,7 +136,7 @@ class Narrator:
         return self.phonemes(words[:mid], lexicon) + self.phonemes(words[mid:], lexicon)
 
     @torch.no_grad()
-    def synthesize(self, text, audio_path, pronunciations="", seed=42):
+    def synthesize(self, text, audio_path, pronunciations="", seed=42, progress=None):
         """Render one full passage and return audio plus a per-segment audit trail."""
         torch.manual_seed(seed)
         read = self.front.call
@@ -136,7 +145,10 @@ class Narrator:
         prompt = reference(audio_path)
         state = self.tts.get_state_for_audio_prompt(prompt)
         segments = []
-        for group in read("phrases", normalized):
+        groups = read("phrases", normalized)
+        for index, group in enumerate(groups):
+            if progress:
+                progress("phonetics", index, len(groups))
             ph = self.phonemes(group["words"], lexicon)
             costs = [len(self.vocab.encode(p.replace("1", ""))) for p in ph]
             segments.extend(read("plan", ph, costs, group["gap"]))
@@ -147,8 +159,9 @@ class Narrator:
             if 0 in ids or not 0 < len(ids) <= 18:
                 raise ValueError("Unknown phoneme or invalid phrase length: " + phrase)
             limit = math.ceil((len(ids)/3 + 2) * 12.5) * 1920
-            print(f"{i+1}/{len(segments)}  {phrase}", flush=True)
             for attempt in range(3):
+                if progress:
+                    progress("synthesizing", i, len(segments))
                 audio = self.tts.generate_audio(state, phrase, copy_state=True,
                                                 frames_after_eos=4).flatten().cpu().numpy()
                 y = polish(audio)

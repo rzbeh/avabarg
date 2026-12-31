@@ -1,0 +1,49 @@
+name: Voice Studio
+on:
+  push:
+    branches: [voice-studio]
+    paths:
+      - 'avabarg/**'
+      - 'studio/**'
+      - 'tests/**'
+      - 'docs/**'
+      - 'requirements*.txt'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - '.github/workflows/studio.yml'
+  pull_request:
+    branches: [voice-studio]
+permissions:
+  contents: read
+concurrency:
+  group: studio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node --test tests/browser.mjs
+      - run: docker compose config --quiet && docker compose build
+      - name: Exercise Redis, HTTP and signal processing in the worker image
+        run: |
+          docker compose up -d --wait queue
+          docker compose run --rm --no-deps -v "$PWD/tests:/app/tests:ro" \
+            -v "$PWD/requirements-test.txt:/app/requirements-test.txt:ro" \
+            -e TEST_REDIS_URL=redis://queue:6379/0 worker sh -ec '
+              python -m pip install --user -r requirements-test.txt
+              python -m unittest discover -s tests -v
+              python -m unittest discover -s tests/studio -v'
+      - name: Synthesize through the real API, replay the request and verify deletion
+        run: |
+          docker compose up -d
+          PYTHONPATH=. python3 tests/smoke_service.py
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down -v

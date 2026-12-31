@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!avabarg/
+!avabarg/**/*.py
+!avabarg/**/*.lua
+!requirements*.txt
+!studio/
+!studio/**
+!docs/
+!docs/passage.txt
+!docs/reading.js
+!docs/vazirmatn.woff2
+!docs/OFL.txt
+!docs/prompt.pcm
