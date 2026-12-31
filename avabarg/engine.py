@@ -1,0 +1,131 @@
+"""CPU PyTorch inference. All model files are pinned. No remote Python is executed at load time."""
+import math
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import sentencepiece as spm
+import soundfile as sf
+import torch
+import yaml
+from huggingface_hub import snapshot_download
+from pocket_tts import TTSModel
+from scipy.signal import resample_poly
+from transformers import T5ForConditionalGeneration
+
+from .frontend import Frontend
+
+RATE = 24000
+SPEECH = "mehdi-hf/pocket-tts-farsi-v2"
+REV = "134cad15209415c2973f713a5c4c400b95f9bb02"
+PHONETICS = "mehdi-hf/Homo-GE2PE-Persian-HF"
+PH_REV = "333a361068c01cf649877574d8b8b809a7834251"
+
+
+def reference(path):
+    with sf.SoundFile(path) as source:
+        sr = source.samplerate
+        if source.channels > 8 or not 8000 <= sr <= 192000:
+            raise ValueError("Use a standard mono or stereo recording.")
+        x = source.read(sr * 30, dtype="float32", always_2d=True).mean(axis=1)
+    if not np.isfinite(x).all() or len(x) < 2 * sr:
+        raise ValueError("Record at least two seconds of clear speech.")
+    x -= x.mean()
+    peak = np.max(np.abs(x))
+    active = np.flatnonzero(np.abs(x) > max(0.002, 0.04 * peak))
+    if len(active) < sr * 0.1 or active[-1] - active[0] < sr * 1.5:
+        raise ValueError("Too little audible speech.")
+    start = max(0, active[0] - sr // 10)
+    clip = x[start:min(start + 5 * sr, active[-1] + sr // 10)]
+    factor = math.gcd(sr, RATE)
+    clip = resample_poly(clip, RATE//factor, sr//factor)
+    return torch.from_numpy(clip * min(8.0, 0.82 / peak)).float()[None, :]
+
+
+def polish(samples):
+    y = np.asarray(samples, dtype=np.float32).copy()
+    if not np.isfinite(y).all():
+        raise ValueError("Invalid synthesis output")
+    live = np.flatnonzero(np.abs(y) > max(0.001, 0.015 * np.abs(y).max()))
+    if not len(live):
+        return np.zeros(0, dtype=np.float32)
+    y = y[max(0, live[0] - 960):live[-1] + 1920]
+    n = min(192, len(y)//2)
+    fade = np.linspace(0, 1, n)
+    y[:n] *= fade
+    y[-n:] *= fade[::-1]
+    return y
+
+
+class Narrator:
+    def __init__(self, threads=4):
+        torch.set_num_threads(threads)
+        self.front = Frontend()
+        root = Path(snapshot_download(SPEECH, revision=REV, allow_patterns=[
+            "model.yaml", "model.safetensors", "tokenizer_ph.model"]))
+        cfg = yaml.safe_load((root / "model.yaml").read_text(encoding="utf-8"))
+        cfg["weights_path"] = (root / "model.safetensors").as_posix()
+        vocab = (root / "tokenizer_ph.model").as_posix()
+        cfg["flow_lm"]["lookup_table"]["tokenizer_path"] = vocab
+        self.vocab = spm.SentencePieceProcessor(model_file=vocab)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "model.yaml"
+            path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+            self.tts = TTSModel.load_model(config=path).eval()
+        g2p_dir = snapshot_download(PHONETICS, revision=PH_REV, allow_patterns=["*.json", "*.safetensors"])
+        self.g2p = T5ForConditionalGeneration.from_pretrained(g2p_dir).eval()
+
+    def phonemes(self, words, lexicon):
+        # The ByT5 input is raw UTF-8 bytes offset by three, without EOS.
+        ids = torch.tensor([[b+3 for b in " ".join(words).encode()]])
+        for beams in (3, 5):
+            out = self.g2p.generate(input_ids=ids, attention_mask=torch.ones_like(ids),
+                                    num_beams=beams, max_new_tokens=215, early_stopping=True)
+            raw = bytes(t-3 for t in out[0].tolist() if 3 <= t < 259).decode()
+            phones = self.front.call("convert", raw)
+            if len(phones) == len(words) and all(phones):
+                return self.front.call("restore", words, phones, lexicon)
+        if len(words) < 2:
+            raise ValueError("Please provide a phonetic spelling for " + words[0])
+        mid = len(words)//2
+        return self.phonemes(words[:mid], lexicon) + self.phonemes(words[mid:], lexicon)
+
+    @torch.no_grad()
+    def synthesize(self, text, audio_path, pronunciations="", seed=42):
+        """Render one full passage and return audio plus a per-segment audit trail."""
+        torch.manual_seed(seed)
+        read = self.front.call
+        normalized = read("normalize", text)
+        lexicon = read("dictionary", pronunciations)
+        state = self.tts.get_state_for_audio_prompt(reference(audio_path))
+        segments = []
+        for group in read("phrases", normalized):
+            ph = self.phonemes(group["words"], lexicon)
+            costs = [len(self.vocab.encode(p.replace("1", ""))) for p in ph]
+            segments.extend(read("plan", ph, costs, group["gap"]))
+        chunks = []
+        for i, segment in enumerate(segments):
+            phrase = segment["text"]
+            ids = self.vocab.encode(phrase)
+            if 0 in ids or not 0 < len(ids) <= 18:
+                raise ValueError("Unknown phoneme or invalid phrase length: " + phrase)
+            limit = math.ceil((len(ids)/3 + 2) * 12.5) * 1920
+            print(f"{i+1}/{len(segments)}  {phrase}", flush=True)
+            for attempt in range(3):
+                audio = self.tts.generate_audio(state, phrase, copy_state=True,
+                                                frames_after_eos=4).flatten().cpu().numpy()
+                y = polish(audio)
+                if len(y) > max(0.16, 0.075 * len(phrase.split())) * RATE and len(audio) < limit:
+                    break
+            else:
+                if len(y) < 0.16 * RATE:
+                    raise ValueError("Empty segment. Try a different recording.")
+                segment["review"] = True
+            segment.update(attempts=attempt+1, seconds=round(len(y)/RATE, 3))
+            chunks.append(y)
+            if i+1 < len(segments):
+                chunks.append(np.zeros(round(RATE*segment["gap"]), np.float32))
+        audio = np.concatenate(chunks)
+        audio *= 0.94 / np.max(np.abs(audio))
+        return audio, dict(normalized=normalized, seed=seed, seconds=round(len(audio)/RATE, 3),
+                           segments=segments)

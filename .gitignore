@@ -1,0 +1,13 @@
+.work/
+.venv/
+.env*
+.netlify/
+__pycache__/
+*.py[cod]
+*.wav
+*.mp3
+*.safetensors
+*.onnx*
+node_modules/
+dist/
+.pytest_cache/

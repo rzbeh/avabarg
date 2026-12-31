@@ -1,0 +1,1 @@
+"""Local Persian voice synthesis."""
