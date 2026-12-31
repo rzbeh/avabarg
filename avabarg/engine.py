@@ -77,8 +77,9 @@ class Narrator:
 
     def phonemes(self, words, lexicon):
         # The ByT5 input is raw UTF-8 bytes offset by three, without EOS.
-        ids = torch.tensor([[b+3 for b in " ".join(words).encode()]])
-        for beams in (3, 5):
+        phrase = " ".join(words)
+        for beams, spelling in [(3, phrase), (5, phrase.replace("\u200c", ""))]:
+            ids = torch.tensor([[b+3 for b in spelling.encode()]])
             out = self.g2p.generate(input_ids=ids, attention_mask=torch.ones_like(ids),
                                     num_beams=beams, max_new_tokens=215, early_stopping=True)
             raw = bytes(t-3 for t in out[0].tolist() if 3 <= t < 259).decode(errors="replace")
@@ -87,6 +88,10 @@ class Narrator:
                 return self.front.call("restore", words, phones, lexicon)
         if len(words) == 1 and words[0] in lexicon:
             return [lexicon[words[0]]]
+        if len(words) == 1 and "\u200c" in words[0]:
+            parts = [w for w in words[0].split("\u200c") if w]
+            if parts:
+                return self.phonemes(parts, lexicon)
         if len(words) < 2:
             raise ValueError("Please provide a phonetic spelling for " + words[0])
         mid = len(words)//2
