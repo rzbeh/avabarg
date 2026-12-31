@@ -31,7 +31,8 @@ function date(y,m,d) {
 }
 export function normalize(input) {
   let s = input.normalize('NFKC').replace(/[۰-۹٠-٩]/g, d => String(d.charCodeAt(0) & 15))
-    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[ةۀ]/g,'ه').replace(/[ـ\u064B-\u065F\u200e\u200f]/g,'')
+    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[ةۀہ]/g,'ه').replace(/[ـ\u064B-\u065F\u200e\u200f]/g,'')
+    .replace(/‌+/g,'‌').replace(/(?<![آ-ی])‌|‌(?![آ-ی])/g,'')
     .replace(/٫/g,'.').replace(/(\d)[,٬](?=\d{3}(?!\d))/g,'$1')
     .replace(/\b(\d{4})[./-](\d{1,2})[./-](\d{1,2})\b/g, (_,y,m,d) => date(+y,+m,+d))
     .replace(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/g, (_,d,m,y) => date(+y,+m,+d))
@@ -39,7 +40,7 @@ export function normalize(input) {
       if (+h>23 || +m>59 || +sec>59) throw Error('زمان واردشده معتبر نیست.');
       return ' '+cardinal(+h) + (+m ? ' و '+cardinal(+m)+' دقیقه' : '') + (+sec ? ' و '+cardinal(+sec)+' ثانیه' : '')+' ';
     })
-    .replace(/[−-](?=\d)/g,' منفی ').replace(/[٪%]/g,' درصد ').replace(/\+/g,' به علاوه ')
+    .replace(/(\d)[–-](?=\d)/g,'$1 تا ').replace(/[−-](?=\d)/g,' منفی ').replace(/[٪%]/g,' درصد ').replace(/\+/g,' به علاوه ')
     .replace(/\d+(?:\.\d+)?/g, num => {
       const [whole, frac] = num.split('.');
       const base = /^0\d/.test(whole) || whole.length > 15 ? digits(whole) : cardinal(+whole);
@@ -49,7 +50,7 @@ export function normalize(input) {
     .replace(/\s+([،؛,.:!?؟])/g,'$1').trim();
   if (/[^\u0621-\u063a\u0641-\u064aآا‌پچژگکیئؤء\s.,،:؛!?؟؛…«»()\-—–]/u.test(s))
     throw Error('واژه‌های غیرفارسی و نشانه‌های ویژه را به فارسی بنویسید.');
-  if (!/[آ-ی]/.test(s)) throw Error('متن فارسی را وارد کنید.');
+  if (!/[\u0621-\u063a\u0641-\u064aپچژگکی]/.test(s)) throw Error('متن فارسی را وارد کنید.');
   if (s.length > 2600) throw Error('متن پس از تبدیل اعداد خیلی طولانی است. لطفاً آن را کوتاه کنید.');
   return s;
 }
@@ -85,7 +86,7 @@ export function convert(raw) {
 export function dictionary(source) {
   const result = Object.create(null);
   for (const line of source.split('\n').map(x=>x.trim()).filter(Boolean)) {
-    const m = line.match(/^([آ-ی‌]+)\s*=\s*([A-Za-z?]+)$/);
+    const m = line.match(/^([آ-ی‌]+)\s*=\s*([eaAinrmd?otbyhskuSlzvxgqfjCp;-]{1,40})$/);
     if (!m) throw Error('هر تلفظ را در یک سطر بنویسید، مانند هوشا=huSA');
     result[m[1]] = m[2];
   }

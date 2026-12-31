@@ -7,7 +7,8 @@ export async function download(progress) {
   const index = await (await fetch('./models.json')).json();
   const total = Object.values(index).reduce((sum,[n]) => sum+n, 0);
   let count = 0;
-  const cache = await caches.open('avabarg-onnx-v1').catch(()=>null);
+  let cache;
+  try { cache=await caches.open('avabarg-onnx-v1'); } catch { /* Private browsing can disable storage. */ }
   return async function file(name) {
     const [size, sha] = index[name], bytes = new Uint8Array(size);
     const id = off => new URL('./weights/'+sha+'/'+off, location.href).href;

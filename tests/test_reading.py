@@ -20,6 +20,8 @@ class Reading(unittest.TestCase):
             "۰۱۲۳": "صفر یک دو سه",
             "كتاب‌هاي من": "کتاب‌های من",
             "منفی ۰٫۰۷": "منفی صفر ممیز صفر هفت",
+            "۵-۸": "پنج تا هشت",
+            "‌تهران‌": "تهران",
         }
         for raw, expected in cases.items():
             self.assertEqual(self.front.call("normalize", raw), expected)
@@ -27,12 +29,15 @@ class Reading(unittest.TestCase):
 
     def test_unsupported_inputs(self):
         import quickjs
-        for text in ["", "22:88", "متن API", "۱۴۰۵/۱۳/۰۱", "۲۰۲۵/۰۲/۲۹"]:
+        for text in ["", "؟", "22:88", "متن API", "۱۴۰۵/۱۳/۰۱", "۲۰۲۵/۰۲/۲۹"]:
             with self.assertRaises(quickjs.JSException):
                 self.front.call("normalize", text)
 
     def test_override(self):
+        import quickjs
         call = self.front.call
+        with self.assertRaises(quickjs.JSException):
+            call("dictionary", "تهران=Tehran")
         self.assertEqual(call("convert", "s/lam hale1 $oma"), ["salAm", "hAle1", "SomA"])
         d = call("dictionary", "هوشا=huSA")
         self.assertEqual(call("restore", ["هوشا"], ["huSe1"], d), ["huSAe1"])

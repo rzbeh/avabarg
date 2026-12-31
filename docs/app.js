@@ -69,7 +69,7 @@ $('save').onclick=()=>{
 };
 function time(n){return [Math.floor(n/60),Math.floor(n%60)].map(i=>String(i).padStart(2,'0')).join(':');}
 const example=$('example'), reference=$('reference'), output=$('output');
-example.onloadedmetadata=example.ontimeupdate=()=>{if(isFinite(example.duration))$('clock').textContent=time(example.currentTime || example.duration);};
+example.onloadedmetadata=example.ontimeupdate=()=>{if(isFinite(example.duration))$('clock').textContent=time(example.paused ? example.duration : example.currentTime);};
 if(example.readyState)example.onloadedmetadata();
 for(const [audio,button] of [[example,$('listen')],[reference,$('checkVoice')]]){
   button.onclick=async()=>{
@@ -78,7 +78,10 @@ for(const [audio,button] of [[example,$('listen')],[reference,$('checkVoice')]])
   };
   audio.onplay=audio.onpause=()=>{
     icon(button.querySelector('i'),audio.paused?'play':'pause');
-    if(audio===example)button.querySelector('span').textContent=audio.paused?'شنیدن نمونهٔ خروجی':'مکث';
+    if(audio===example){
+      example.ontimeupdate();
+      button.querySelector('span').textContent=audio.paused?'شنیدن نمونهٔ خروجی':'مکث';
+    }
     else button.lastChild.textContent=audio.paused?' پخش نمونه':' مکث';
   };
 }
@@ -193,6 +196,7 @@ $('studio').onsubmit=e=>{
     if(!sample) throw Error('ابتدا صدای مرجع را ضبط یا انتخاب کنید.');
     if(!$('consent').checked)throw Error('اجازهٔ استفاده از صدا را تأیید کنید.');
     const text=$('text').value;normalize(text);
+    if(!window.isSecureContext || !window.Worker || !window.WebAssembly) throw Error('از نسخهٔ جدید کروم یا اج در یک صفحهٔ امن استفاده کنید.');
     showError();running(true);$('result').hidden=true;
     reference.pause();example.pause();output.pause();
     progress('راه‌اندازی پردازش محلی…');

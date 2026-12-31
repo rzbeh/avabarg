@@ -10,6 +10,7 @@ import torch
 import yaml
 from huggingface_hub import snapshot_download
 from pocket_tts import TTSModel
+from safetensors import safe_open
 from scipy.signal import resample_poly
 from transformers import T5ForConditionalGeneration
 
@@ -73,7 +74,18 @@ class Narrator:
             path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
             self.tts = TTSModel.load_model(config=path).eval()
         g2p_dir = snapshot_download(PHONETICS, revision=PH_REV, allow_patterns=["*.json", "*.safetensors"])
+        # Keep tied encoder/decoder embeddings. Transformers 5 preserves the
+        # distinct LM head stored in this particular checkpoint.
         self.g2p = T5ForConditionalGeneration.from_pretrained(g2p_dir).eval()
+
+    def load_stop_head(self, path):
+        with safe_open(str(path), framework="pt", device="cpu") as file:
+            if (file.metadata() or {}).get("base_revision") != REV:
+                raise ValueError("Stop classifier was trained on another checkpoint.")
+            tensors = {k: file.get_tensor(k) for k in ("bias", "weight")}
+        if not all(torch.isfinite(v).all() for v in tensors.values()):
+            raise ValueError("Invalid stop classifier")
+        self.tts.flow_lm.out_eos.load_state_dict(tensors)
 
     def phonemes(self, words, lexicon):
         # The ByT5 input is raw UTF-8 bytes offset by three, without EOS.
