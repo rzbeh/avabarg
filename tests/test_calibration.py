@@ -1,8 +1,20 @@
 import unittest
 
 import torch
+import numpy as np
 
 from avabarg.calibrate import fit
+from avabarg.engine import replay_score
+
+
+class ReplayDetection(unittest.TestCase):
+    def test_shift_and_gain(self):
+        rng = np.random.default_rng(7)
+        prompt = np.r_[np.zeros(7200), rng.normal(size=48000)]
+        replay = np.r_[np.zeros(4000), prompt[7200:27000]*0.3]
+        self.assertGreater(replay_score(prompt, replay), 0.99)
+        self.assertLess(replay_score(prompt, rng.normal(size=48000)), 0.1)
+        self.assertEqual(replay_score(prompt, np.zeros(24000)), 0)
 
 
 class StopClassifier(unittest.TestCase):

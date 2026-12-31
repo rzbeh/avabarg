@@ -1,4 +1,38 @@
 export const rate=24000;
+// Compare 0.69 s of the first audible reference syllables against a sliding
+// window near the start of each render. Downsample by four for a cheap
+// normalized cross-correlation. This detects replay, not speaker similarity.
+export function replayScore(reference, pcm) {
+  const onset=signal=>{
+    let peak=0;
+    for(const v of signal)peak=Math.max(peak,Math.abs(v));
+    for(let i=0;i+240<=signal.length;i+=240){
+      let power=0;
+      for(let j=0;j<240;j++)power+=signal[i+j]**2;
+      if(power>240*(0.03*peak)**2) return i;
+    }
+    return 0;
+  };
+  function coarse(x,start,length){
+    const out=new Float32Array(Math.floor(Math.min(length,x.length-start)/4));
+    for(let i=0;i<out.length;i++){
+      const k=start+4*i;
+      out[i]=x[k]+x[k+1]+x[k+2]+x[k+3];
+    }
+    return out;
+  }
+  const a=coarse(reference,onset(reference),16560), b=coarse(pcm,0,45360);
+  if (a.length<3000 || a.length>b.length) return 0;
+  let aa=0,bb=0,best=0;
+  for(let i=0;i<a.length;i++) {aa+=a[i]*a[i];bb+=b[i]*b[i];}
+  for(let offset=0;offset<=b.length-a.length;offset++){
+    let dot=0;
+    for(let i=0;i<a.length;i++) dot+=a[i]*b[offset+i];
+    best=Math.max(best,dot/Math.sqrt(aa*Math.max(bb,0)+1e-16));
+    if(offset+a.length<b.length) bb+=b[offset+a.length]**2-b[offset]**2;
+  }
+  return best;
+}
 export function wav(samples) {
   const buffer=new ArrayBuffer(44+samples.length*2), v=new DataView(buffer);
   const str=(at,s)=>[...s].forEach((c,i)=>v.setUint8(at+i,c.charCodeAt(0)));

@@ -1,5 +1,6 @@
 import * as ort from './vendor/ort.wasm.min.mjs';
 import {arrays, vocabulary, download} from './weights.js';
+import {replayScore} from './sound.js';
 import {normalize, dictionary, convert, restore, phrases, plan} from './reading.js';
 
 ort.env.wasm.numThreads=1;
@@ -96,7 +97,7 @@ async function condition(net, samples) {
       speaker[(row+1)*1024+k]=sum;
     }
   }
-  const state={pos:0,cache:new Float32Array(12*384*1024)};
+  const state={pos:0,cache:new Float32Array(12*384*1024),samples};
   await advance(net,state,new Float32Array(),speaker);
   return state;
 }
@@ -160,10 +161,11 @@ async function segment(net, voice, text) {
     }
     if (after<0 && trial<2) continue;
     const y=trim(await decode(net,frames));
+    if (replayScore(voice.samples,y)>0.48) continue;
     if (after>=0 && y.length>rate*Math.max(0.2,0.08*text.split(' ').length)) return {y,review:false};
     if (y.length>best.length) best=y;
   }
-  if (best.length<rate*0.16) throw Error('خروجی بسیار کوتاه بود. نمونه‌صدای دیگری امتحان کنید.');
+  if (best.length<rate*0.16) throw Error('خروجی کوتاه بود یا بخشی از صدای مرجع تکرار شد. نمونه‌صدای دیگری امتحان کنید.');
   return {y:best,review:true};
 }
 

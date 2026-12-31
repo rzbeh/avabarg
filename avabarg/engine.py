@@ -11,7 +11,7 @@ import yaml
 from huggingface_hub import snapshot_download
 from pocket_tts import TTSModel
 from safetensors import safe_open
-from scipy.signal import resample_poly
+from scipy.signal import correlate, resample_poly
 from transformers import T5ForConditionalGeneration
 
 from .frontend import Frontend
@@ -56,6 +56,23 @@ def polish(samples):
     y[:n] *= fade
     y[-n:] *= fade[::-1]
     return y
+
+
+def replay_score(prompt, audio):
+    """Peak normalized correlation with the prompt onset, independent of gain."""
+    frames = prompt[:len(prompt)//240*240].reshape(-1, 240)
+    active = np.flatnonzero((frames**2).mean(axis=1) > (0.03*np.abs(prompt).max())**2)
+    if not len(active):
+        return 0.0
+    start = active[0]*240
+    a = prompt[start:start+16560].astype(np.float64)
+    b = audio[:45360].astype(np.float64)
+    if len(a) < 12000 or len(a) > len(b):
+        return 0.0
+    sums = np.cumsum(np.r_[0.0, b*b])
+    energy = sums[len(a):] - sums[:-len(a)]
+    score = correlate(b, a, mode="valid") / np.sqrt(energy * (a @ a) + 1e-16)
+    return max(0.0, float(score.max()))
 
 
 class Narrator:
@@ -116,7 +133,8 @@ class Narrator:
         read = self.front.call
         normalized = read("normalize", text)
         lexicon = read("dictionary", pronunciations)
-        state = self.tts.get_state_for_audio_prompt(reference(audio_path))
+        prompt = reference(audio_path)
+        state = self.tts.get_state_for_audio_prompt(prompt)
         segments = []
         for group in read("phrases", normalized):
             ph = self.phonemes(group["words"], lexicon)
@@ -134,6 +152,10 @@ class Narrator:
                 audio = self.tts.generate_audio(state, phrase, copy_state=True,
                                                 frames_after_eos=4).flatten().cpu().numpy()
                 y = polish(audio)
+                if replay_score(prompt[0].numpy(), y) > 0.48:
+                    if attempt == 2:
+                        raise ValueError("Possible replay of the reference. Try another recording.")
+                    continue
                 if len(y) > max(0.16, 0.075 * len(phrase.split())) * RATE and len(audio) < limit:
                     break
             else:
