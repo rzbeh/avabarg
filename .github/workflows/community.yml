@@ -1,0 +1,37 @@
+name: Community Cloud voice test
+on:
+  push:
+    branches: [voice-studio]
+    paths: ['cloud/**', 'studio/**', 'avabarg/**', 'requirements.txt', '.github/workflows/community.yml']
+permissions:
+  contents: read
+concurrency:
+  group: community-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Resolve the Community Cloud dependencies
+        run: |
+          pip install uv
+          uv venv
+          uv pip install -r cloud/requirements.txt
+          pip install playwright
+          playwright install chromium
+      - name: Upload a sample, synthesize, compare and download in Chrome
+        run: |
+          .venv/bin/streamlit run cloud/app.py --server.headless true --server.address 127.0.0.1 --server.port 8511 --server.fileWatcherType none --browser.gatherUsageStats false > /tmp/studio.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" || true' EXIT
+          curl --retry 12 --retry-delay 2 --retry-connrefused -sf http://127.0.0.1:8511/_stcore/health
+          PYTHONPATH=. python cloud/check_browser.py
+          grep -E 'VmPeak|VmHWM|VmRSS' /proc/$APP_PID/status
+          awk '/VmHWM:/ { if ($2 > 2500*1024) exit 1 }' /proc/$APP_PID/status
+      - if: failure()
+        run: tail -65 /tmp/studio.log || true

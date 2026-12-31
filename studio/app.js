@@ -158,13 +158,14 @@ function discard(token){
   return fetch('/v1/job',{method:'DELETE',headers:auth(token),keepalive:true}).catch(()=>{});
 }
 const messages={
+  startup:'مدل گفتار آماده نشد. چند دقیقه دیگر دوباره امتحان کن.',
   full:'صف پر است. چند لحظه دیگر امتحان کن.', throttled:'در یک دقیقه چند درخواست فرستادی. کمی صبر کن.',
   speech:'گفتار واضحی تشخیص ندادم. در محیطی آرام دوباره ضبط کن.',
   inference:'امکان بازخوانی این جمله نبود. چند جملهٔ فارسی ساده‌تر را امتحان کن.',
   duration:'صدا باید بین ۲ و ۷۵ ثانیه باشد.',expired:'زمان نگهداری این برداشت تمام شد. دوباره امتحان کن.',
   worker_lost:'پردازش متوقف شد. دوباره تلاش کن.'
 };
-const stages={queued:'در صف بازخوانی',transcribing:'دارم حرف‌هایت را می‌نویسم',phonetics:'آماده‌کردن تلفظ واژه‌ها',synthesizing:'در حال بازخوانی',checking:'مقایسهٔ دو برداشت'};
+const stages={warming:'آماده‌سازی مدل روی سرور',queued:'در صف بازخوانی',transcribing:'دارم حرف‌هایت را می‌نویسم',phonetics:'آماده‌کردن تلفظ واژه‌ها',synthesizing:'در حال بازخوانی',checking:'مقایسهٔ دو برداشت'};
 async function call(url,init,job){
   for(let attempt=0;attempt<3;attempt++){
     try{
