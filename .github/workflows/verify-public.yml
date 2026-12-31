@@ -1,0 +1,19 @@
+name: Signed-out studio check
+on:
+  push:
+    branches: [voice-studio]
+    paths: ['.github/workflows/verify-public.yml', 'tests/public_studio.py']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && playwright install chromium
+      - name: Exercise the public deployment with a fresh browser profile
+        run: PYTHONPATH=. python -u tests/public_studio.py

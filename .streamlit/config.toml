@@ -1,0 +1,12 @@
+[server]
+# No source-file polling or lazy ML module introspection in a deployed worker.
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+backgroundColor = "#faf6ed"
+primaryColor = "#c53a20"
+textColor = "#272622"

@@ -2,11 +2,11 @@
 
 **One Persian recording in. A transcript and a new reading in the speaker’s voice out.**
 
-[Run the studio](#run-it) · [System design](architecture/DESIGN.md) · [CI runs](https://github.com/rzbeh/avabarg/actions/workflows/studio.yml?query=branch%3Avoice-studio) · [Original custom-text demo](https://rzbeh.github.io/avabarg/)
+[Open Voice Studio](https://avabarg.streamlit.app/) · [System design](architecture/DESIGN.md) · [CI runs](https://github.com/rzbeh/avabarg/actions/workflows/studio.yml?query=branch%3Avoice-studio) · [Original custom-text demo](https://rzbeh.github.io/avabarg/)
 
 <div dir="rtl">
 
-برای آزمایش آوابرگ فقط یک فایل گفتار فارسی لازم است. صدای خودتان یا گوینده‌ای را که برای شبیه‌سازی صدا اجازه داده ضبط کنید. آوابرگ گفتار را به متن تبدیل می‌کند و از روی همان متن، صدایی تازه می‌سازد. روی A ضبط اصلی و روی B بازخوانی مصنوعی را بشنوید.
+در [استودیوی آوابرگ](https://avabarg.streamlit.app/) صدای خودتان یا گوینده‌ای را که برای شبیه‌سازی صدا اجازه داده ضبط کنید یا یک فایل صوتی بدهید. برای شروع، یک جملهٔ ۵ تا ۱۰ ثانیه‌ای کافی است. با زدن «بازخوانی» صدا برای پردازش به سرور فرستاده می‌شود. آماده شدن مدل در اولین اجرا ممکن است چند دقیقه طول بکشد. روی A ضبط اصلی و روی B بازخوانی مصنوعی را بشنوید.
 
 برای شنیدن **متنی تازه با همان صدا** گزینهٔ داستان یک‌دقیقه‌ای را بزنید. برای آزمایش با متن دلخواه تیم هوشا، [نسخهٔ متنی](https://rzbeh.github.io/avabarg/) هم در دسترس است. نمونه برای ارزیابی غیرتجاری است.
 
@@ -29,6 +29,8 @@ The reference asks «خوب حالا فهیمه و آزاده کجا رفتن؟�
 | [B · A new story in one request](https://raw.githubusercontent.com/rzbeh/avabarg/voice-studio/architecture/story.mp3) | 58.00 s | [Persian passage](docs/passage.txt) · [Word differences](architecture/story.json) |
 
 ## Run it
+
+**Try it online** — [Open the public studio](https://avabarg.streamlit.app/). Record or upload a short, clear Persian clip and press **بازخوانی**. The server loads the models. If the app has gone to sleep, wake it and allow a few minutes for the first request. Use authorized voices only.
 
 **Streamlit Community Cloud** — [Open the deployment form](https://share.streamlit.io/deploy?repository=rzbeh%2Favabarg&branch=voice-studio&mainModule=cloud%2Fapp.py) with GitHub access to this repository. Select Python **3.12** for the pinned CPU wheel, use the `voice-studio` branch and `cloud/app.py`, and choose public visibility. The resulting `streamlit.app` URL is the one to share with reviewers. Only the deployer needs the form. [Cloud design and test results](architecture/DESIGN.md#single-instance-cloud-demo)
 
